@@ -4,7 +4,7 @@
     "latest": "1.0.0"
   },
   "time": {
-    "1.0.0": "2026-12-02T09:48:39.877Z"
+    "1.0.0": "2026-12-02T09:58:24.583Z"
   },
   "versions": {
     "1.0.0": {
@@ -72,9 +72,9 @@
         }
       },
       "dist": {
-        "tarball": "https://raw.githubusercontent.com/zwtqc/dsh-new-task/main/registry/tarballs/dsh-new-task-1.0.0.tgz",
-        "integrity": "sha512-VzZkHiL7mpVuJlq5fce1MuKtGKen0e87BMxPwQXzaP0UgGEj3+ZilU5P0aF4sXmZ2ml44C7WtdCXV43ddAXqQQ==",
-        "shasum": "7a3c7b1bc69ef17533b1a310bc4c77613defab45"
+        "tarball": "https://cdn.jsdelivr.net/gh/zwtqc/dsh-new-task@main/registry/tarballs/dsh-new-task-1.0.0.tgz",
+        "integrity": "sha512-ZSk8bVsd5B+ajIAU8/PAhV5o3Je3xeaBb8tYBM+9yQaZzM9nBjWj2Bt+oy1tuwEpBHWXLEZrewsgFMiKbeNRNg==",
+        "shasum": "23e8ec7ee0337593ae734a6728194b9e7f4825f0"
       }
     }
   }
