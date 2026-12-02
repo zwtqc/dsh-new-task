@@ -25,6 +25,10 @@
         "zh": "每个对话自动变成带日期的任务文件夹；侧栏按任务浏览文档、面板内预览，并支持整库导出/导入。"
       },
       "author": "dsh-new-task contributors",
+      "homepage": "https://github.com/zwtqc/dsh-new-task#readme",
+      "repository": {
+        "url": "https://github.com/zwtqc/dsh-new-task"
+      },
       "metadata": {
         "keywords": [
           "dsh",
@@ -39,7 +43,7 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1796195975,
+          "publishTimestamp": 1796203895,
           "source": {
             "type": "npm"
           },
