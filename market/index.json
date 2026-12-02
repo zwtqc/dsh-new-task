@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "title": {
+    "en": "dsh-new-task · Task Library",
+    "zh": "dsh-new-task · 资料库"
+  },
+  "description": {
+    "en": "Task library for DeepSeek Harness: auto-archived task folders, in-panel document preview, and portable export/import.",
+    "zh": "DeepSeek Harness 的任务资料库：对话自动归档为任务文件夹，面板内预览文档，可导出/导入整个资料库。"
+  },
+  "metadata": {
+    "categories": {},
+    "labels": {},
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-new-task",
+      "title": {
+        "en": "Task Library",
+        "zh": "资料库"
+      },
+      "description": {
+        "en": "Every conversation becomes a dated task folder. Browse tasks and documents in a sidebar panel, preview them in place, and export or import the whole library.",
+        "zh": "每个对话自动变成带日期的任务文件夹；侧栏按任务浏览文档、面板内预览，并支持整库导出/导入。"
+      },
+      "author": "dsh-new-task contributors",
+      "metadata": {
+        "keywords": [
+          "dsh",
+          "deepseek-harness",
+          "library",
+          "tasks",
+          "documents"
+        ],
+        "labels": [],
+        "sortKeys": {}
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1796195975,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-rc.1 <0.3.0"
+          }
+        }
+      ]
+    }
+  ]
+}

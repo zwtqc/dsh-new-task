@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="New task folder">
+  <defs>
+    <linearGradient id="folder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a8fd0"/>
+      <stop offset="1" stop-color="#2472ab"/>
+    </linearGradient>
+  </defs>
+  <path d="M8 16c0-3.3 2.7-6 6-6h12l6 6h18c3.3 0 6 2.7 6 6v26c0 3.3-2.7 6-6 6H14c-3.3 0-6-2.7-6-6z" fill="url(#folder)"/>
+  <path d="M8 24h48" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2"/>
+  <circle cx="46" cy="43" r="13" fill="#ffffff"/>
+  <path d="M46 37v12M40 43h12" stroke="#2472ab" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

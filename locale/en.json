@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Library",
+    "description": "Archives every new conversation into a “task-YYMMDD” folder. The Library sidebar panel browses tasks and their documents, opens any document in the right sidebar, and offers download, copy link, reveal and info actions.",
+    "detail": "docs/DETAIL.md"
+  }
+}

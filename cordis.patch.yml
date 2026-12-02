@@ -1,0 +1,7 @@
+- insert:
+    - id: new-task
+      name: dsh-new-task
+      config:
+        rootDirectory: 'D:\DSH工作区'
+        archiveFrom: 'C:\Users\Administrator\Documents\deepseek-harness\default-workspace'
+        autoArchive: true
