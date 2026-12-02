@@ -42,11 +42,11 @@
       },
       "versions": [
         {
-          "version": "1.0.0",
-          "publishTimestamp": 1796203895,
+          "version": "1.0.1",
+          "publishTimestamp": 1796207097,
           "source": {
             "type": "npm",
-            "registry": "https://cdn.jsdelivr.net/gh/zwtqc/dsh-new-task@v1.0.0/registry/"
+            "registry": "https://cdn.jsdelivr.net/gh/zwtqc/dsh-new-task@v1.0.1/registry/"
           },
           "engines": {
             "dsh": ">=0.2.0-rc.1 <0.3.0"

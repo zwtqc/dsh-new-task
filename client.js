@@ -89,7 +89,39 @@ window.__ModuleLoader__.load({
 `
 
     function PanelStyles() {
-      return h('style', null, PANEL_CSS)
+      return h('style', null, PANEL_CSS + `
+:root {
+  --dshlib-surface: var(--dsw-alias-bg-layer-1, transparent);
+  --dshlib-accent: var(--dsw-alias-brand-primary, #3b82f6);
+  --dshlib-accent-soft: color-mix(in srgb, var(--dshlib-accent) 12%, transparent);
+}
+.dshlib-header { height:48px; padding:0 14px; gap:10px; background:var(--dshlib-surface); border-bottom:1px solid var(--dshlib-border); }
+.dshlib-title { font-size:15px; font-weight:650; letter-spacing:.01em; }
+.dshlib-btn { height:28px; padding:0 12px; border-radius:8px; font-size:12.5px; transition:background .12s ease, border-color .12s ease; }
+.dshlib-btn:hover { background:var(--dshlib-hover); }
+.dshlib-check { gap:6px; font-size:12px; }
+.dshlib-tasks { flex:0 0 244px; padding:10px 8px; }
+.dshlib-task { height:38px; padding:0 8px; border-radius:9px; gap:9px; }
+.dshlib-task-icon { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; background:var(--dshlib-hover); opacity:1; }
+.dshlib-task[data-active="true"] { background:var(--dshlib-accent-soft); }
+.dshlib-pill { padding:1px 7px; background:var(--dshlib-accent-soft); color:var(--dshlib-accent); font-weight:600; }
+.dshlib-toolbar { padding:10px 14px 8px; }
+.dshlib-search { height:30px; width:200px; border-radius:8px; }
+.dshlib-search:focus { border-color:var(--dshlib-accent); box-shadow:0 0 0 3px var(--dshlib-accent-soft); }
+.dshlib-files { padding:0 10px 12px; }
+.dshlib-group { height:30px; padding:0 8px; font-size:11.5px; letter-spacing:.02em; }
+.dshlib-file { min-height:44px; padding:6px 8px; border-radius:9px; gap:11px; }
+.dshlib-file[data-active="true"] { background:var(--dshlib-accent-soft); }
+.dshlib-tile { width:30px; height:30px; border-radius:9px; font-size:9.5px; }
+.dshlib-file-name { font-weight:500; }
+.dshlib-iconbtn { width:26px; height:26px; border-radius:7px; }
+.dshlib-preview { background:var(--dshlib-surface); }
+.dshlib-prevhead { height:44px; padding:0 8px 0 14px; }
+.dshlib-menu { border-radius:10px; padding:5px; box-shadow:0 12px 32px rgba(16,24,40,.16); }
+.dshlib-menuitem { border-radius:7px; padding:7px 10px; }
+.dshlib-footer { height:32px; padding:0 14px; }
+.dshlib-empty { padding:40px 20px; }
+`)
     }
 
     function FolderIcon({ size }) {
