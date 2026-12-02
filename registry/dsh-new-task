@@ -1,15 +1,15 @@
 {
   "name": "dsh-new-task",
   "dist-tags": {
-    "latest": "1.0.1"
+    "latest": "1.0.2"
   },
   "time": {
-    "1.0.1": "2026-12-02T10:24:58.990Z"
+    "1.0.2": "2026-12-02T10:28:44.650Z"
   },
   "versions": {
-    "1.0.1": {
+    "1.0.2": {
       "name": "dsh-new-task",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Task library for DeepSeek Harness: auto-archives every conversation into a task folder, browses tasks and documents in a sidebar panel, previews documents in place, and exports or imports the whole library.",
       "license": "MIT",
       "author": "dsh-new-task contributors",
@@ -72,9 +72,9 @@
         }
       },
       "dist": {
-        "tarball": "https://cdn.jsdelivr.net/gh/zwtqc/dsh-new-task@v1.0.1/registry/tarballs/dsh-new-task-1.0.1.tgz",
-        "integrity": "sha512-2JK0TV2drZGUfVwdsyynX2W54y0evBkkfevjpEWCxqQT0k7KLEi//HZV5E+U6swjdKlHPjO02b81b+neBvO/gA==",
-        "shasum": "6a2b23a570d6756784f28d0fc60424b026955e95"
+        "tarball": "https://cdn.jsdelivr.net/gh/zwtqc/dsh-new-task@v1.0.2/registry/tarballs/dsh-new-task-1.0.2.tgz",
+        "integrity": "sha512-ywEdA42u76nyB562NHJygQBlpT5IGezNWh4RpHbtMKK1cdJbgGD65q/gjptYw/r+A6K7a0VehAilUfzaiHyO4w==",
+        "shasum": "9c3fd48c6d7f0d5db3a0c2c940ce6bf5c2b8ed6a"
       }
     }
   }

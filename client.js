@@ -741,8 +741,7 @@ window.__ModuleLoader__.load({
         },
           h('span', { className: 'dshlib-tile', 'data-group': typeof file.group === 'string' ? file.group : '其他' }, typeLabel(file.ext)),
           h('span', { className: 'dshlib-file-main' },
-            h('span', { className: 'dshlib-file-name' }, file.name),
-            h('span', { className: 'dshlib-file-rel' }, file.rel)),
+            h('span', { className: 'dshlib-file-name' }, file.name)),
           file.favorite === true ? h('span', { className: 'dshlib-star', title: t('file.favoriteOn') }, '★') : null,
           h('span', { className: 'dshlib-size' }, humanSize(file.size)),
           h('button', {
