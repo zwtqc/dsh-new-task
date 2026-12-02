@@ -46,7 +46,7 @@
           "publishTimestamp": 1796203895,
           "source": {
             "type": "npm",
-            "registry": "https://cdn.jsdelivr.net/gh/zwtqc/dsh-new-task@d1753025b3f6028b62d3d209e541a63bd81f3415/registry/"
+            "registry": "https://cdn.jsdelivr.net/gh/zwtqc/dsh-new-task@v1.0.0/registry/"
           },
           "engines": {
             "dsh": ">=0.2.0-rc.1 <0.3.0"
