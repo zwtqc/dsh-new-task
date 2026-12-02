@@ -3,6 +3,9 @@
   "dist-tags": {
     "latest": "1.0.0"
   },
+  "time": {
+    "1.0.0": "2026-12-02T09:48:39.877Z"
+  },
   "versions": {
     "1.0.0": {
       "name": "dsh-new-task",
@@ -70,8 +73,8 @@
       },
       "dist": {
         "tarball": "https://raw.githubusercontent.com/zwtqc/dsh-new-task/main/registry/tarballs/dsh-new-task-1.0.0.tgz",
-        "integrity": "sha512-o1UF7uQG7rCr1e36c5xoUnPhT7dFXE59BJdotX+mggvKik1aAxqkUZOv15c0a3g0YHU1BFxk5l9CWTO7uAMY7Q==",
-        "shasum": "bafc3c4f190a3b654223f543f29551a34626f84a"
+        "integrity": "sha512-VzZkHiL7mpVuJlq5fce1MuKtGKen0e87BMxPwQXzaP0UgGEj3+ZilU5P0aF4sXmZ2ml44C7WtdCXV43ddAXqQQ==",
+        "shasum": "7a3c7b1bc69ef17533b1a310bc4c77613defab45"
       }
     }
   }
