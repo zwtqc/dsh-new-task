@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Browser half of the task library: a `资料库` sidebar panel over the task root
  * (folders first, documents second), DSH document previews for the selected
  * document, and a document action menu in the preview header. The same module
@@ -121,58 +121,6 @@ window.__ModuleLoader__.load({
 .dshlib-menuitem { border-radius:7px; padding:7px 10px; }
 .dshlib-footer { height:32px; padding:0 14px; }
 .dshlib-empty { padding:40px 20px; }
-:root {
-  --dshlib-mist: #C9E2F6;
-  --dshlib-cobalt: #038DEC;
-  --dshlib-amber: #F5A623;
-  --dshlib-bg: #EAF3FB;
-  --dshlib-card: #F8FBFE;
-  --dshlib-ink: #0B2A45;
-  --dshlib-ink2: #4A6B85;
-  --dshlib-border: #BBD8EE;
-}
-.dshlib-root { background:var(--dshlib-bg); color:var(--dshlib-ink); }
-.dshlib-header { background:var(--dshlib-mist); border-bottom-color:var(--dshlib-border); }
-.dshlib-title { color:var(--dshlib-ink); }
-.dshlib-btn { background:var(--dshlib-card); border-color:var(--dshlib-border); color:var(--dshlib-ink); }
-.dshlib-btn:hover { background:#DDF0FD; border-color:var(--dshlib-cobalt); }
-.dshlib-check { color:var(--dshlib-ink2); }
-.dshlib-tasks { background:var(--dshlib-mist); border-right-color:var(--dshlib-border); }
-.dshlib-task { color:var(--dshlib-ink); }
-.dshlib-task:hover { background:rgba(255,255,255,.5); }
-.dshlib-task[data-active="true"] { background:var(--dshlib-cobalt); color:#fff; }
-.dshlib-task[data-active="true"] .dshlib-pill { background:rgba(255,255,255,.24); color:#fff; }
-.dshlib-task[data-active="true"] .dshlib-star { color:var(--dshlib-amber); }
-.dshlib-task-icon { background:rgba(3,141,236,.12); color:var(--dshlib-cobalt); }
-.dshlib-pill { background:rgba(3,141,236,.14); color:#0369A1; }
-.dshlib-star { color:var(--dshlib-amber); }
-.dshlib-main { background:var(--dshlib-card); }
-.dshlib-toolbar { background:var(--dshlib-card); }
-.dshlib-path { color:var(--dshlib-ink2); }
-.dshlib-search { background:#fff; border-color:var(--dshlib-border); color:var(--dshlib-ink); }
-.dshlib-search::placeholder { color:#7C99B0; }
-.dshlib-search:focus { border-color:var(--dshlib-cobalt); box-shadow:0 0 0 3px rgba(3,141,236,.16); }
-.dshlib-files { background:var(--dshlib-card); }
-.dshlib-group { color:var(--dshlib-ink2); }
-.dshlib-group:hover { background:#E8F4FD; }
-.dshlib-file { color:var(--dshlib-ink); }
-.dshlib-file:hover { background:#E8F4FD; }
-.dshlib-file[data-active="true"] { background:rgba(3,141,236,.12); }
-.dshlib-tile { background:rgba(3,141,236,.12); color:var(--dshlib-cobalt); }
-.dshlib-file-name { color:var(--dshlib-ink); }
-.dshlib-size { color:var(--dshlib-ink2); }
-.dshlib-iconbtn { color:var(--dshlib-ink2); }
-.dshlib-iconbtn:hover { background:rgba(3,141,236,.14); color:var(--dshlib-cobalt); }
-.dshlib-preview { background:#fff; border-left-color:var(--dshlib-border); }
-.dshlib-prevhead { background:var(--dshlib-mist); border-bottom-color:var(--dshlib-border); }
-.dshlib-prevname { color:var(--dshlib-ink); }
-.dshlib-menu { background:#fff; border-color:var(--dshlib-border); box-shadow:0 12px 32px rgba(11,42,69,.18); }
-.dshlib-menuitem { color:var(--dshlib-ink); }
-.dshlib-menuitem:hover { background:#E8F4FD; color:var(--dshlib-cobalt); }
-.dshlib-banner[data-tone="warn"] { color:#7A4E00; background:rgba(245,166,35,.18); }
-.dshlib-footer { background:var(--dshlib-mist); color:var(--dshlib-ink2); border-top-color:var(--dshlib-border); }
-.dshlib-empty { color:var(--dshlib-ink2); }
-.dshlib-notice { background:var(--dshlib-ink); color:#fff; border-color:transparent; }
 `)
     }
 
@@ -1633,3 +1581,4 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
