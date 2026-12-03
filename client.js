@@ -141,6 +141,17 @@ window.__ModuleLoader__.load({
 .dshlib-md table { border-collapse:collapse; margin:.8em 0; }
 .dshlib-md th, .dshlib-md td { border:1px solid var(--dshlib-border); padding:5px 10px; }
 .dshlib-md th { background:var(--dshlib-hover); font-weight:600; }
+.dshlib-outline { flex:0 0 168px; overflow:auto; padding:10px 8px; border-right:1px solid var(--dshlib-border); }
+.dshlib-outline-item { display:block; width:100%; text-align:left; border:none; background:transparent; color:var(--dshlib-fg2); font-size:12px; padding:3px 8px; border-radius:6px; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dshlib-outline-item:hover { background:var(--dshlib-hover); color:var(--dshlib-fg); }
+.dshlib-outline-item[data-level="1"] { font-weight:600; }
+.dshlib-outline-item[data-level="2"] { padding-left:18px; }
+.dshlib-outline-item[data-level="3"] { padding-left:28px; }
+.dshlib-outline-item[data-level="4"] { padding-left:38px; }
+.dshlib-kw { color:#2f6feb; }
+.dshlib-str { color:#1a9e6b; }
+.dshlib-com { opacity:.6; font-style:italic; }
+.dshlib-num { color:#d08a1f; }
 .dshlib-splitter:hover, .dshlib-splitter[data-dragging="true"] { background:color-mix(in srgb, currentColor 16%, transparent); }
 `)
     }
@@ -860,6 +871,27 @@ window.__ModuleLoader__.load({
       return html.join('\n')
     }
 
+    /** Highlight common code syntax without a dependency. */
+    function highlightCode(source) {
+      const pattern = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`|#[^\n]*|\/\/[^\n]*|\b\d+(?:\.\d+)?\b|\b(?:def|class|import|from|return|if|elif|else|for|while|in|not|and|or|None|True|False|async|await|with|as|lambda|try|except|finally|raise|yield|pass|const|let|var|function|new|this|typeof|instanceof|export|default|switch|case|break|continue|throw|catch|public|private|static|void|int|float|string|bool|struct|func|package|type|interface)\b)/g
+      let output = ''
+      let last = 0
+      let match = pattern.exec(source)
+      while (match !== null) {
+        output += escapeHtml(source.slice(last, match.index))
+        const token = match[0]
+        const kind = /^['"`]/.test(token) ? 'str' : /^(#|\/\/)/.test(token) ? 'com' : /^\d/.test(token) ? 'num' : 'kw'
+        output += `<span class="dshlib-${kind}">${escapeHtml(token)}</span>`
+        last = match.index + token.length
+        match = pattern.exec(source)
+      }
+      return output + escapeHtml(source.slice(last))
+    }
+
+    function isCodeExt(ext) {
+      return ['py', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'json', 'sh', 'bash', 'ps1', 'yml', 'yaml', 'toml', 'ini', 'css', 'sql', 'go', 'rs', 'java', 'c', 'h', 'cpp'].includes(String(ext ?? '').toLowerCase())
+    }
+
     /** One document row with its action menu. */
     function FileRow({ file, selected, onOpen, onAction, t }) {
       const [menuOpen, setMenuOpen] = React.useState(false)
@@ -943,6 +975,12 @@ window.__ModuleLoader__.load({
       const kind = previewKind(file.ext)
       const [state, setState] = React.useState({ phase: 'loading' })
       const [expanded, setExpanded] = React.useState(false)
+      const mdRef = React.useRef(null)
+      const headings = React.useMemo(() => {
+        if (!isMarkdown(file.ext)) return []
+        return [...String(state.text ?? '').matchAll(/^(#{1,6})\s+(.+)$/gm)]
+          .map(match => ({ level: match[1].length, text: match[2] }))
+      }, [state.text, file.ext])
       React.useEffect(() => {
         let alive = true
         let objectUrl = null
@@ -1007,6 +1045,13 @@ window.__ModuleLoader__.load({
           className: 'dshlib-btn',
           onClick: () => { fileAction('open', file) },
         }, '用默认应用编辑'),
+        state.text === undefined
+          ? null
+          : h('button', {
+            type: 'button',
+            className: 'dshlib-btn',
+            onClick: () => { void navigator.clipboard?.writeText(state.text) },
+          }, '复制全文'),
         h('button', {
           type: 'button',
           className: 'dshlib-iconbtn',
@@ -1053,9 +1098,27 @@ window.__ModuleLoader__.load({
                   onClick: () => { setExpanded(true) },
                 }, t('preview.showAll', { size: humanSize(state.size) })))
               : null,
-            isMarkdown(file.ext)
-              ? h('div', { className: 'dshlib-md', dangerouslySetInnerHTML: { __html: renderMarkdown(shown) } })
-              : h('pre', { className: 'dshlib-pre' }, shown))
+            h('div', { style: { flex: '1 1 auto', minHeight: 0, display: 'flex' } },
+              headings.length > 0
+                ? h('div', { className: 'dshlib-outline' }, headings.map((heading, index) => h('button', {
+                  key: `${index}-${heading.text}`,
+                  type: 'button',
+                  className: 'dshlib-outline-item',
+                  'data-level': String(heading.level),
+                  onClick: () => {
+                    const target = mdRef.current?.querySelectorAll('h1,h2,h3,h4').item(index)
+                    if (target !== null && target !== undefined) target.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                  },
+                }, heading.text)))
+                : null,
+              isMarkdown(file.ext)
+                ? h('div', { ref: mdRef, className: 'dshlib-md', dangerouslySetInnerHTML: { __html: renderMarkdown(shown) } })
+                : h('pre', {
+                  className: 'dshlib-pre',
+                  ...(isCodeExt(file.ext) && shown.length < 400000
+                    ? { dangerouslySetInnerHTML: { __html: highlightCode(shown) } }
+                    : { children: shown }),
+                })))
         } else if (kind === 'image') {
           body = h('div', { style: { height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, overflow: 'auto' } },
             h('img', { src: state.url, alt: file.name, style: { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' } }))
