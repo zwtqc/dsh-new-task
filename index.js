@@ -897,6 +897,131 @@ async function readSheet(path) {
 }
 
 /**
+ * Read one attribute out of a tag's attribute string.
+ * @param {string} tag - attribute text.
+ * @param {string} name - attribute name.
+ * @returns {string|undefined} decoded value.
+ */
+function attributeOf(tag, name) {
+  const match = new RegExp(`\\b${name}="([^"]*)"`).exec(tag)
+  return match === null ? undefined : decodeXml(match[1])
+}
+
+/**
+ * Normalize an ARGB/RGB color literal.
+ * @param {string|undefined} rgb - raw color.
+ * @returns {string|undefined} CSS hex color.
+ */
+function colorOf(rgb) {
+  if (rgb === undefined) return undefined
+  return `#${(rgb.length === 8 ? rgb.slice(2) : rgb).toUpperCase()}`
+}
+
+/**
+ * Read every worksheet of an .xlsx workbook with merges, bold/fill styles and
+ * column widths, without an Excel library.
+ * @param {string} path - absolute .xlsx path.
+ * @returns {Promise<{ sheets: object[], truncated: boolean }>} workbook grids.
+ */
+async function readWorkbook(path) {
+  const entries = readZip(await readFile(path))
+  const parts = new Map(entries.map(entry => [entry.name, entry.data]))
+  const part = name => parts.get(name)?.toString('utf8') ?? ''
+  const shared = [...part('xl/sharedStrings.xml').matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((match) => {
+    const texts = [...match[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => decodeXml(item[1]))
+    return texts.join('')
+  })
+  const stylesXml = part('xl/styles.xml')
+  const fonts = [...stylesXml.matchAll(/<font\b[^>]*>([\s\S]*?)<\/font>/g)].map(match => /<b\b/.test(match[1]))
+  const fills = [...stylesXml.matchAll(/<fill\b[^>]*>([\s\S]*?)<\/fill>/g)]
+    .map(match => colorOf(/<fgColor[^>]*rgb="([0-9A-Fa-f]{6,8})"/.exec(match[1])?.[1]))
+  const cellXfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] ?? ''
+  const styles = [...cellXfs.matchAll(/<xf\b([^>]*?)(?:\/>|>([\s\S]*?)<\/xf>)/g)].map((match) => ({
+    font: Number(attributeOf(match[1], 'fontId') ?? 0),
+    fill: Number(attributeOf(match[1], 'fillId') ?? 0),
+    horizontal: /<alignment[^>]*horizontal="([^"]+)"/.exec(match[2] ?? '')?.[1],
+  }))
+  const rels = new Map([...part('xl/_rels/workbook.xml.rels').matchAll(/<Relationship\b([^>]*)\/?>/g)]
+    .map(match => [attributeOf(match[1], 'Id'), attributeOf(match[1], 'Target')]))
+  const definitions = [...part('xl/workbook.xml').matchAll(/<sheet\b([^>]*)\/?>/g)]
+    .map(match => ({ name: attributeOf(match[1], 'name') ?? 'Sheet', target: rels.get(attributeOf(match[1], 'r:id')) }))
+  const sheets = []
+  let truncated = false
+  for (const definition of definitions) {
+    if (sheets.length >= 8) { truncated = true; break }
+    if (definition.target === undefined) continue
+    const target = definition.target
+    const sheetXml = part(target.startsWith('/') ? target.slice(1) : `xl/${target}`)
+    if (sheetXml === '') continue
+    const rows = []
+    for (const rowMatch of sheetXml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+      if (rows.length >= MAX_SHEET_ROWS) { truncated = true; break }
+      const cells = []
+      for (const cellMatch of rowMatch[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const attrs = cellMatch[1]
+        const inner = cellMatch[2] ?? ''
+        const reference = /\br="([A-Z]+)\d+"/.exec(attrs)?.[1]
+        let index = cells.length
+        if (reference !== undefined) {
+          index = 0
+          for (const character of reference) index = index * 26 + (character.charCodeAt(0) - 64)
+          index -= 1
+        }
+        if (index >= MAX_SHEET_COLUMNS) { truncated = true; continue }
+        const type = attributeOf(attrs, 't')
+        const style = styles[Number(attributeOf(attrs, 's') ?? 0)] ?? {}
+        const value = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(inner)?.[1]
+        let text = ''
+        if (type === 's' && value !== undefined) text = shared[Number(value)] ?? ''
+        else if (type === 'inlineStr') {
+          text = [...inner.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => decodeXml(item[1])).join('')
+        } else if (value !== undefined) text = decodeXml(value)
+        while (cells.length < index) cells.push({ v: '' })
+        cells[index] = {
+          v: text,
+          ...(fonts[style.font] === true ? { b: 1 } : {}),
+          ...(fills[style.fill] === undefined ? {} : { f: fills[style.fill] }),
+          ...(style.horizontal === undefined ? {} : { a: style.horizontal }),
+        }
+      }
+      rows.push(cells)
+    }
+    const columnOf = (ref) => {
+      let index = 0
+      for (const character of ref) index = index * 26 + (character.charCodeAt(0) - 64)
+      return index - 1
+    }
+    for (const merge of sheetXml.matchAll(/<mergeCell\b[^>]*ref="([^"]+)"/g)) {
+      const [start, end] = merge[1].split(':')
+      const startRef = /([A-Z]+)(\d+)/.exec(start ?? '')
+      const endRef = /([A-Z]+)(\d+)/.exec(end ?? '')
+      if (startRef === null || endRef === null) continue
+      const c1 = columnOf(startRef[1]); const r1 = Number(startRef[2]) - 1
+      const c2 = columnOf(endRef[1]); const r2 = Number(endRef[2]) - 1
+      if (rows[r1]?.[c1] === undefined) continue
+      rows[r1][c1].cs = c2 - c1 + 1
+      rows[r1][c1].rs = r2 - r1 + 1
+      for (let row = r1; row <= r2; row += 1) {
+        for (let column = c1; column <= c2; column += 1) {
+          if (row === r1 && column === c1) continue
+          if (rows[row]?.[column] !== undefined) rows[row][column].skip = 1
+        }
+      }
+    }
+    const widths = []
+    for (const col of sheetXml.matchAll(/<col\b([^>]*)\/?>/g)) {
+      const min = Number(attributeOf(col[1], 'min') ?? 1)
+      const max = Number(attributeOf(col[1], 'max') ?? min)
+      const width = Number(attributeOf(col[1], 'width') ?? 8.43)
+      for (let index = min; index <= Math.min(max, MAX_SHEET_COLUMNS); index += 1) widths[index - 1] = Math.round(width * 7 + 5)
+    }
+    sheets.push({ name: definition.name, rows, widths })
+  }
+  if (sheets.length === 0) throw new Error('工作簿里没有工作表')
+  return { sheets, truncated }
+}
+
+/**
  * Register the library routes.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
  * @param {string} root - absolute library root.
@@ -1020,7 +1145,7 @@ function registerLibrary(ctx, root) {
       if ('response' in target) return target.response
       if (!/\.xlsx$/i.test(target.path)) return failure('not-a-sheet', '只支持 .xlsx 表格', 400)
       try {
-        return json({ ok: true, ...(await readSheet(target.path)) })
+        return json({ ok: true, ...(await readWorkbook(target.path)) })
       } catch (error) {
         return failure('sheet-failed', `无法读取表格：${error?.message ?? String(error)}`, 400)
       }

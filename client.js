@@ -723,22 +723,63 @@ window.__ModuleLoader__.load({
       return name
     }
 
-    /** Rendered spreadsheet grid for .xlsx documents. */
+    /** Rendered spreadsheet grid for .xlsx documents, with sheet tabs and formatting. */
     function SheetTable({ sheet }) {
-      const rows = sheet.rows ?? []
+      const [active, setActive] = React.useState(0)
+      const sheets = Array.isArray(sheet.sheets) ? sheet.sheets : []
+      const current = sheets[Math.min(active, sheets.length - 1)]
+      if (current === undefined) return h('div', { className: 'dshlib-center' }, '没有可显示的工作表')
+      const rows = current.rows ?? []
       const columns = rows.reduce((max, row) => Math.max(max, row.length), 0)
-      return h('div', { style: { height: '100%', overflow: 'auto' } },
-        h('table', { style: { borderCollapse: 'collapse', minWidth: '100%' } },
-          h('thead', null, h('tr', null,
-            h('th', { style: { ...sheetHead, left: 0, zIndex: 2 } }, ''),
-            Array.from({ length: columns }, (_, column) => h('th', { key: column, style: sheetHead }, columnName(column))))),
-          h('tbody', null, rows.map((row, rowIndex) => h('tr', { key: rowIndex },
-            h('th', { style: { ...sheetHead, left: 0, zIndex: 2, textAlign: 'right' } }, String(rowIndex + 1)),
-            Array.from({ length: columns }, (_, column) => h('td', {
-              key: column,
-              style: sheetCell,
-              title: String(row[column] ?? ''),
-            }, row[column] ?? '')))))))
+      const widths = current.widths ?? []
+      return h('div', { style: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 } },
+        h('div', { style: { flex: '1 1 auto', minHeight: 0, overflow: 'auto' } },
+          h('table', { style: { borderCollapse: 'collapse', minWidth: '100%' } },
+            h('colgroup', null,
+              h('col', { style: { width: 46 } }),
+              Array.from({ length: columns }, (_, column) => h('col', {
+                key: column,
+                style: { width: `${widths[column] ?? 96}px` },
+              }))),
+            h('thead', null, h('tr', null,
+              h('th', { style: { ...sheetHead, left: 0, zIndex: 2 } }, ''),
+              Array.from({ length: columns }, (_, column) => h('th', { key: column, style: sheetHead }, columnName(column))))),
+            h('tbody', null, rows.map((row, rowIndex) => h('tr', { key: rowIndex },
+              h('th', { style: { ...sheetHead, left: 0, zIndex: 2, textAlign: 'right' } }, String(rowIndex + 1)),
+              row.map((cell, column) => {
+                if (cell === undefined || cell === null || cell.skip === 1) return null
+                const style = {
+                  ...sheetCell,
+                  ...(cell.b === 1 ? { fontWeight: 700 } : {}),
+                  ...(cell.f === undefined ? {} : { background: cell.f }),
+                  ...(cell.a === 'center' ? { textAlign: 'center' } : {}),
+                  ...(cell.a === 'right' ? { textAlign: 'right' } : {}),
+                }
+                return h('td', {
+                  key: column,
+                  style,
+                  title: String(cell.v ?? ''),
+                  colSpan: cell.cs > 1 ? cell.cs : undefined,
+                  rowSpan: cell.rs > 1 ? cell.rs : undefined,
+                }, cell.v ?? '')
+              })))))),
+        h('div', {
+          style: {
+            flex: '0 0 auto', display: 'flex', gap: 2, overflowX: 'auto', padding: '4px 6px',
+            borderTop: '1px solid var(--dshlib-border)',
+          },
+        }, sheets.map((item, index) => h('button', {
+          key: item.name,
+          type: 'button',
+          onClick: () => { setActive(index) },
+          style: {
+            border: 'none', borderRadius: 6, padding: '3px 10px', fontSize: 11.5, cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            background: index === active ? 'var(--dshlib-accent-soft)' : 'transparent',
+            color: index === active ? 'var(--dshlib-accent)' : 'inherit',
+          },
+        }, item.name))),
+      )
     }
 
     /** One document row with its action menu. */
