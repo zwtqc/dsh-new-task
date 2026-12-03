@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
     const NEW_CATEGORY = '__dsh_new_task_new_category__'
 
     /** Survives the panel unmounting while a document opens in the conversation view. */
-    const panelMemory = { selectedTask: null, selectedFile: null, query: '', favoritesOnly: false, error: null, paneWidth: 244 }
+    const panelMemory = { selectedTask: null, selectedFile: null, query: '', favoritesOnly: false, error: null, paneWidth: 244, previewWidth: 480 }
 
     /** Panel stylesheet: tokens only, so light and dark themes both read correctly. */
     const PANEL_CSS = `
@@ -384,7 +384,8 @@ window.__ModuleLoader__.load({
       if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg'].includes(value)) return 'image'
       if (value === 'pdf') return 'pdf'
       if (value === 'html' || value === 'htm') return 'html'
-      if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(value)) return 'office'
+      if (value === 'xlsx') return 'sheet'
+      if (['doc', 'docx', 'xls', 'ppt', 'pptx'].includes(value)) return 'office'
       if (['mp3', 'wav', 'm4a', 'ogg'].includes(value)) return 'audio'
       if (['mp4', 'webm', 'mov'].includes(value)) return 'video'
       if (TEXT_EXTENSIONS.has(value)) return 'text'
@@ -702,6 +703,44 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dshlib-pill' }, String(task.fileCount))))
     }
 
+    const sheetHead = {
+      position: 'sticky', top: 0, background: 'var(--dshlib-hover)', color: 'var(--dshlib-fg2)', fontWeight: 600,
+      padding: '4px 8px', borderBottom: '1px solid var(--dshlib-border)', fontSize: 11.5, textAlign: 'center', zIndex: 1,
+    }
+    const sheetCell = {
+      padding: '4px 8px', borderBottom: '1px solid var(--dshlib-border)', whiteSpace: 'nowrap',
+      maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 12.5,
+    }
+
+    function columnName(index) {
+      let name = ''
+      let value = index + 1
+      while (value > 0) {
+        const remainder = (value - 1) % 26
+        name = String.fromCharCode(65 + remainder) + name
+        value = Math.floor((value - 1) / 26)
+      }
+      return name
+    }
+
+    /** Rendered spreadsheet grid for .xlsx documents. */
+    function SheetTable({ sheet }) {
+      const rows = sheet.rows ?? []
+      const columns = rows.reduce((max, row) => Math.max(max, row.length), 0)
+      return h('div', { style: { height: '100%', overflow: 'auto' } },
+        h('table', { style: { borderCollapse: 'collapse', minWidth: '100%' } },
+          h('thead', null, h('tr', null,
+            h('th', { style: { ...sheetHead, left: 0, zIndex: 2 } }, ''),
+            Array.from({ length: columns }, (_, column) => h('th', { key: column, style: sheetHead }, columnName(column))))),
+          h('tbody', null, rows.map((row, rowIndex) => h('tr', { key: rowIndex },
+            h('th', { style: { ...sheetHead, left: 0, zIndex: 2, textAlign: 'right' } }, String(rowIndex + 1)),
+            Array.from({ length: columns }, (_, column) => h('td', {
+              key: column,
+              style: sheetCell,
+              title: String(row[column] ?? ''),
+            }, row[column] ?? '')))))))
+    }
+
     /** One document row with its action menu. */
     function FileRow({ file, selected, onOpen, onAction, t }) {
       const [menuOpen, setMenuOpen] = React.useState(false)
@@ -808,6 +847,14 @@ window.__ModuleLoader__.load({
           }, (error) => {
             if (alive) setState({ phase: 'error', message: error?.message ?? String(error) })
           })
+        } else if (kind === 'sheet') {
+          requestJson(`api/dsh-library/sheet?path=${encodeURIComponent(file.path)}`, { method: 'GET' }).then((answer) => {
+            if (!alive) return
+            if (answer?.ok === true) setState({ phase: 'ready', sheet: answer })
+            else setState({ phase: 'error', message: answer?.error?.message ?? '表格读取失败' })
+          }, (error) => {
+            if (alive) setState({ phase: 'error', message: error?.message ?? String(error) })
+          })
         } else if (kind === 'office' && typeof renderOffice === 'function') {
           Promise.resolve(renderOffice(file.path, controller.signal)).then((result) => {
             if (!alive) return
@@ -860,7 +907,9 @@ window.__ModuleLoader__.load({
           h('div', null, t('preview.unsupported')),
           actions)
       } else if (state.phase === 'ready') {
-        if (state.text !== undefined) {
+        if (state.sheet !== undefined) {
+          body = h(SheetTable, { sheet: state.sheet })
+        } else if (state.text !== undefined) {
           // Very large text is rendered in full only on request: laying out
           // millions of characters on every panel update made the view janky.
           const full = state.text
@@ -925,6 +974,7 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = React.useState(panelMemory.query)
       const [favoritesOnly, setFavoritesOnly] = React.useState(panelMemory.favoritesOnly)
       const [paneWidth, setPaneWidth] = React.useState(panelMemory.paneWidth ?? 244)
+      const [previewWidth, setPreviewWidth] = React.useState(panelMemory.previewWidth ?? 480)
       const [refreshing, setRefreshing] = React.useState(false)
       const [updatedAt, setUpdatedAt] = React.useState(0)
       const [info, setInfo] = React.useState(null)
@@ -939,6 +989,7 @@ window.__ModuleLoader__.load({
       React.useEffect(() => { panelMemory.query = query }, [query])
       React.useEffect(() => { panelMemory.favoritesOnly = favoritesOnly }, [favoritesOnly])
       React.useEffect(() => { panelMemory.paneWidth = paneWidth }, [paneWidth])
+      React.useEffect(() => { panelMemory.previewWidth = previewWidth }, [previewWidth])
       React.useEffect(() => {
         if (panelMemory.error === null) return
         showNotice(t('notice.failed', { message: panelMemory.error }))
@@ -1117,6 +1168,24 @@ window.__ModuleLoader__.load({
         document.body.style.cursor = 'col-resize'
         document.body.style.userSelect = 'none'
       }
+      const startPreviewResize = (event) => {
+        event.preventDefault()
+        const startX = event.clientX
+        const startWidth = previewWidth
+        const move = (moveEvent) => {
+          setPreviewWidth(Math.min(900, Math.max(280, startWidth - (moveEvent.clientX - startX))))
+        }
+        const stop = () => {
+          document.removeEventListener('mousemove', move)
+          document.removeEventListener('mouseup', stop)
+          document.body.style.cursor = ''
+          document.body.style.userSelect = ''
+        }
+        document.addEventListener('mousemove', move)
+        document.addEventListener('mouseup', stop)
+        document.body.style.cursor = 'col-resize'
+        document.body.style.userSelect = 'none'
+      }
       const head = h('div', { className: 'dshlib-header' },
         h('button', {
           type: 'button',
@@ -1233,7 +1302,16 @@ window.__ModuleLoader__.load({
           ),
           previewFile === null
             ? null
-            : h('div', { className: 'dshlib-preview' }, h(PreviewPaneMemo, {
+            : h('div', {
+              className: 'dshlib-splitter',
+              role: 'separator',
+              'aria-orientation': 'vertical',
+              title: '拖动调整预览宽度',
+              onMouseDown: startPreviewResize,
+            }),
+          previewFile === null
+            ? null
+            : h('div', { className: 'dshlib-preview', style: { flex: `0 0 ${previewWidth}px`, maxWidth: '72%' } }, h(PreviewPaneMemo, {
               key: previewFile.path,
               file: previewFile,
               t,

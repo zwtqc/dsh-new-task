@@ -35,6 +35,7 @@ const TEXT_PATH = '/api/dsh-library/text'
 const META_PATH = '/api/dsh-library/meta'
 const FAVORITE_PATH = '/api/dsh-library/favorite'
 const ORGANIZE_PATH = '/api/dsh-library/organize'
+const SHEET_PATH = '/api/dsh-library/sheet'
 const EXPORT_PATH = '/api/dsh-library/export'
 const IMPORT_PATH = '/api/dsh-library/import'
 
@@ -826,6 +827,75 @@ async function importArchive(root, buffer, options) {
   return { ok: true, imported, skipped, sessionsImported, restartRequired: sessionsImported > 0 }
 }
 
+/** Largest sheet grid the in-panel table renderer accepts. */
+const MAX_SHEET_ROWS = 600
+const MAX_SHEET_COLUMNS = 40
+
+/**
+ * Decode the XML entities an xlsx cell may contain.
+ * @param {string} text - raw XML text.
+ * @returns {string} decoded text.
+ */
+function decodeXml(text) {
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&amp;/g, '&')
+}
+
+/**
+ * Read the first worksheet of an .xlsx file as a cell grid, without any Excel
+ * library: the format is a ZIP of XML parts.
+ * @param {string} path - absolute .xlsx path.
+ * @returns {Promise<{ sheetName: string, rows: string[][], truncated: boolean }>} the grid.
+ */
+async function readSheet(path) {
+  const entries = readZip(await readFile(path))
+  const parts = new Map(entries.map(entry => [entry.name, entry.data]))
+  const sharedXml = parts.get('xl/sharedStrings.xml')?.toString('utf8') ?? ''
+  const shared = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((match) => {
+    const texts = [...match[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => decodeXml(item[1]))
+    return texts.join('')
+  })
+  const sheets = [...parts.keys()]
+    .filter(name => /^xl\/worksheets\/sheet\d+\.xml$/.test(name))
+    .sort((left, right) => Number(left.match(/sheet(\d+)/)[1]) - Number(right.match(/sheet(\d+)/)[1]))
+  const sheetName = sheets[0]
+  if (sheetName === undefined) throw new Error('工作簿里没有工作表')
+  const sheetXml = parts.get(sheetName).toString('utf8')
+  const rows = []
+  let truncated = false
+  for (const rowMatch of sheetXml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+    if (rows.length >= MAX_SHEET_ROWS) { truncated = true; break }
+    const cells = []
+    for (const cellMatch of rowMatch[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const attrs = cellMatch[1]
+      const reference = /\br="([A-Z]+)\d+"/.exec(attrs)
+      const type = /\bt="([^"]+)"/.exec(attrs)?.[1]
+      let index = reference === undefined ? cells.length : 0
+      if (reference !== undefined) {
+        for (const character of reference[1]) index = index * 26 + (character.charCodeAt(0) - 64)
+        index -= 1
+      }
+      if (index >= MAX_SHEET_COLUMNS) { truncated = true; continue }
+      const inner = cellMatch[2]
+      const value = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(inner)?.[1]
+      let text = ''
+      if (type === 's' && value !== undefined) text = shared[Number(value)] ?? ''
+      else if (type === 'inlineStr') {
+        text = [...inner.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => decodeXml(item[1])).join('')
+      } else if (value !== undefined) text = decodeXml(value)
+      cells[index] = text
+    }
+    rows.push(Array.from({ length: Math.max(cells.length, 1) }, (_, index) => cells[index] ?? ''))
+  }
+  return { sheetName: sheetName.slice(sheetName.lastIndexOf('/') + 1), rows, truncated }
+}
+
 /**
  * Register the library routes.
  * @param {import('@deepseek-ai/cordis').Context} ctx - Host context.
@@ -941,6 +1011,21 @@ function registerLibrary(ctx, root) {
       }
     },
   }), 'dsh-library: meta route')
+  ctx.effect(() => ctx.connection.fetch.register({
+    path: SHEET_PATH,
+    methods: ['GET'],
+    requestBody: 'buffered',
+    fetch: async (request) => {
+      const target = requestedPath(root, request)
+      if ('response' in target) return target.response
+      if (!/\.xlsx$/i.test(target.path)) return failure('not-a-sheet', '只支持 .xlsx 表格', 400)
+      try {
+        return json({ ok: true, ...(await readSheet(target.path)) })
+      } catch (error) {
+        return failure('sheet-failed', `无法读取表格：${error?.message ?? String(error)}`, 400)
+      }
+    },
+  }), 'dsh-library: sheet route')
   ctx.effect(() => ctx.connection.fetch.register({
     path: FAVORITE_PATH,
     methods: ['POST'],
