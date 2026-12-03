@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Browser half of the task library: a `资料库` sidebar panel over the task root
  * (folders first, documents second), DSH document previews for the selected
  * document, and a document action menu in the preview header. The same module
@@ -18,7 +18,7 @@ window.__ModuleLoader__.load({
     const NEW_CATEGORY = '__dsh_new_task_new_category__'
 
     /** Survives the panel unmounting while a document opens in the conversation view. */
-    const panelMemory = { selectedTask: null, selectedFile: null, query: '', favoritesOnly: false, error: null }
+    const panelMemory = { selectedTask: null, selectedFile: null, query: '', favoritesOnly: false, error: null, paneWidth: 244 }
 
     /** Panel stylesheet: tokens only, so light and dark themes both read correctly. */
     const PANEL_CSS = `
@@ -121,6 +121,8 @@ window.__ModuleLoader__.load({
 .dshlib-menuitem { border-radius:7px; padding:7px 10px; }
 .dshlib-footer { height:32px; padding:0 14px; }
 .dshlib-empty { padding:40px 20px; }
+.dshlib-splitter { flex:0 0 6px; margin-left:-3px; margin-right:-3px; cursor:col-resize; position:relative; z-index:3; border-radius:3px; }
+.dshlib-splitter:hover, .dshlib-splitter[data-dragging="true"] { background:color-mix(in srgb, currentColor 16%, transparent); }
 `)
     }
 
@@ -922,6 +924,7 @@ window.__ModuleLoader__.load({
       const [selectedFile, setSelectedFile] = React.useState(panelMemory.selectedFile)
       const [query, setQuery] = React.useState(panelMemory.query)
       const [favoritesOnly, setFavoritesOnly] = React.useState(panelMemory.favoritesOnly)
+      const [paneWidth, setPaneWidth] = React.useState(panelMemory.paneWidth ?? 244)
       const [refreshing, setRefreshing] = React.useState(false)
       const [updatedAt, setUpdatedAt] = React.useState(0)
       const [info, setInfo] = React.useState(null)
@@ -935,6 +938,7 @@ window.__ModuleLoader__.load({
       React.useEffect(() => { panelMemory.selectedFile = selectedFile }, [selectedFile])
       React.useEffect(() => { panelMemory.query = query }, [query])
       React.useEffect(() => { panelMemory.favoritesOnly = favoritesOnly }, [favoritesOnly])
+      React.useEffect(() => { panelMemory.paneWidth = paneWidth }, [paneWidth])
       React.useEffect(() => {
         if (panelMemory.error === null) return
         showNotice(t('notice.failed', { message: panelMemory.error }))
@@ -1095,6 +1099,24 @@ window.__ModuleLoader__.load({
           showNotice(t('notice.failed', { message: error?.message ?? String(error) }))
         })
       }
+      const startResize = (event) => {
+        event.preventDefault()
+        const startX = event.clientX
+        const startWidth = paneWidth
+        const move = (moveEvent) => {
+          setPaneWidth(Math.min(520, Math.max(180, startWidth + moveEvent.clientX - startX)))
+        }
+        const stop = () => {
+          document.removeEventListener('mousemove', move)
+          document.removeEventListener('mouseup', stop)
+          document.body.style.cursor = ''
+          document.body.style.userSelect = ''
+        }
+        document.addEventListener('mousemove', move)
+        document.addEventListener('mouseup', stop)
+        document.body.style.cursor = 'col-resize'
+        document.body.style.userSelect = 'none'
+      }
       const head = h('div', { className: 'dshlib-header' },
         h('button', {
           type: 'button',
@@ -1153,7 +1175,7 @@ window.__ModuleLoader__.load({
         h(PanelStyles),
         head,
         h('div', { className: 'dshlib-body' },
-          h('div', { className: 'dshlib-tasks' },
+          h('div', { className: 'dshlib-tasks', style: { flex: `0 0 ${paneWidth}px` } },
             visibleTasks.length === 0
               ? h('div', { className: 'dshlib-empty' }, t('panel.empty'))
               : h('ul', { style: listStyle }, visibleTasks.map(item => h(TaskRow, {
@@ -1163,6 +1185,13 @@ window.__ModuleLoader__.load({
                 t,
                 onSelect: () => { setSelectedTask(item.name); setSelectedFile(null) },
               })))),
+          h('div', {
+            className: 'dshlib-splitter',
+            role: 'separator',
+            'aria-orientation': 'vertical',
+            title: '拖动调整任务栏宽度',
+            onMouseDown: startResize,
+          }),
           h('div', { className: 'dshlib-main' },
             h('div', { className: 'dshlib-toolbar' },
               h('span', { className: 'dshlib-path' }, task === null ? t('panel.noTask') : task.path),
