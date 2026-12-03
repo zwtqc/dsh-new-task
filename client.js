@@ -122,6 +122,25 @@ window.__ModuleLoader__.load({
 .dshlib-footer { height:32px; padding:0 14px; }
 .dshlib-empty { padding:40px 20px; }
 .dshlib-splitter { flex:0 0 6px; margin-left:-3px; margin-right:-3px; cursor:col-resize; position:relative; z-index:3; border-radius:3px; }
+.dshlib-md { height:100%; overflow:auto; padding:24px 28px; line-height:1.78; font-size:13.5px; color:var(--dshlib-fg); }
+.dshlib-md h1, .dshlib-md h2, .dshlib-md h3, .dshlib-md h4 { margin:1.2em 0 .5em; line-height:1.35; font-weight:650; }
+.dshlib-md h1 { font-size:23px; padding-bottom:.35em; border-bottom:1px solid var(--dshlib-border); }
+.dshlib-md h2 { font-size:18px; padding-bottom:.25em; border-bottom:1px solid var(--dshlib-border); }
+.dshlib-md h3 { font-size:15.5px; }
+.dshlib-md h4 { font-size:14px; }
+.dshlib-md p { margin:.7em 0; }
+.dshlib-md ul, .dshlib-md ol { margin:.6em 0; padding-left:1.6em; }
+.dshlib-md li { margin:.25em 0; }
+.dshlib-md code { padding:1px 5px; border-radius:4px; background:var(--dshlib-hover); font-family:ui-monospace,Consolas,monospace; font-size:12.5px; }
+.dshlib-md-code { margin:.8em 0; padding:12px 14px; border-radius:8px; background:var(--dshlib-hover); overflow:auto; }
+.dshlib-md-code code { padding:0; background:transparent; white-space:pre; }
+.dshlib-md blockquote { margin:.8em 0; padding:.1em 0 .1em 12px; border-left:3px solid var(--dshlib-accent, #038DEC); color:var(--dshlib-fg2); }
+.dshlib-md hr { margin:1.2em 0; border:none; border-top:1px solid var(--dshlib-border); }
+.dshlib-md a { color:var(--dshlib-accent, #038DEC); text-decoration:none; }
+.dshlib-md a:hover { text-decoration:underline; }
+.dshlib-md table { border-collapse:collapse; margin:.8em 0; }
+.dshlib-md th, .dshlib-md td { border:1px solid var(--dshlib-border); padding:5px 10px; }
+.dshlib-md th { background:var(--dshlib-hover); font-weight:600; }
 .dshlib-splitter:hover, .dshlib-splitter[data-dragging="true"] { background:color-mix(in srgb, currentColor 16%, transparent); }
 `)
     }
@@ -782,6 +801,65 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function isMarkdown(ext) {
+      return ['md', 'markdown', 'mdown'].includes(String(ext ?? '').toLowerCase())
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    }
+
+    function inlineMarkdown(text) {
+      return escapeHtml(text)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+        .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>')
+    }
+
+    /** Minimal, dependency-free Markdown renderer for the preview pane. */
+    function renderMarkdown(source) {
+      const lines = source.split(/\r?\n/)
+      const html = []
+      let list = null
+      let inCode = false
+      const closeList = () => {
+        if (list !== null) { html.push(`</${list}>`); list = null }
+      }
+      for (const line of lines) {
+        if (/^```/.test(line)) {
+          closeList()
+          if (inCode) { html.push('</code></pre>'); inCode = false } else { html.push('<pre class="dshlib-md-code"><code>'); inCode = true }
+          continue
+        }
+        if (inCode) { html.push(`${escapeHtml(line)}\n`); continue }
+        if (/^\s*$/.test(line)) { closeList(); continue }
+        const heading = /^(#{1,6})\s+(.*)$/.exec(line)
+        if (heading !== null) {
+          closeList()
+          const level = heading[1].length
+          html.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`)
+          continue
+        }
+        if (/^\s*([-*_])\s*\1\s*\1[\s\S]*$/.test(line)) { closeList(); html.push('<hr/>'); continue }
+        const quote = /^>\s?(.*)$/.exec(line)
+        if (quote !== null) { closeList(); html.push(`<blockquote>${inlineMarkdown(quote[1])}</blockquote>`); continue }
+        const bullet = /^\s*[-*+]\s+(.*)$/.exec(line)
+        const ordered = /^\s*\d+[.)]\s+(.*)$/.exec(line)
+        if (bullet !== null || ordered !== null) {
+          const wanted = bullet !== null ? 'ul' : 'ol'
+          if (list !== wanted) { closeList(); html.push(`<${wanted}>`); list = wanted }
+          html.push(`<li>${inlineMarkdown((bullet ?? ordered)[1])}</li>`)
+          continue
+        }
+        closeList()
+        html.push(`<p>${inlineMarkdown(line)}</p>`)
+      }
+      closeList()
+      if (inCode) html.push('</code></pre>')
+      return html.join('\n')
+    }
+
     /** One document row with its action menu. */
     function FileRow({ file, selected, onOpen, onAction, t }) {
       const [menuOpen, setMenuOpen] = React.useState(false)
@@ -926,6 +1004,11 @@ window.__ModuleLoader__.load({
         }, t('preview.rightSidebar')),
         h('button', {
           type: 'button',
+          className: 'dshlib-btn',
+          onClick: () => { fileAction('open', file) },
+        }, '用默认应用编辑'),
+        h('button', {
+          type: 'button',
           className: 'dshlib-iconbtn',
           title: t('preview.close'),
           'aria-label': t('preview.close'),
@@ -970,7 +1053,9 @@ window.__ModuleLoader__.load({
                   onClick: () => { setExpanded(true) },
                 }, t('preview.showAll', { size: humanSize(state.size) })))
               : null,
-            h('pre', { className: 'dshlib-pre' }, shown))
+            isMarkdown(file.ext)
+              ? h('div', { className: 'dshlib-md', dangerouslySetInnerHTML: { __html: renderMarkdown(shown) } })
+              : h('pre', { className: 'dshlib-pre' }, shown))
         } else if (kind === 'image') {
           body = h('div', { style: { height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, overflow: 'auto' } },
             h('img', { src: state.url, alt: file.name, style: { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' } }))
